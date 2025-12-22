@@ -1,6 +1,12 @@
 package main
 
-import "net/http"
+import (
+	"net/http"
+	"sync"
+)
+
+// To make the reading and writing thread safe we have to set up a cache mutex
+var cacheMutex sync.RWMutex
 
 func main() {
 	// A multiplexer used to handle multiple requests
@@ -9,16 +15,22 @@ func main() {
 	mux.HandleFunc("GET /", helloWorld)
 
 	// Generic GET all request
-	mux.HandleFunc("GET /allUsers", getAllUsers)
+	mux.HandleFunc("GET /allstudents", getAllStudents)
 
-	// Generic GET user by id
-	mux.HandleFunc("GET /user/{id}", getUserById)
+	// Generic GET student by id
+	mux.HandleFunc("GET /student/{id}", getStudentById)
 
 	//Generic POST request
-	mux.HandleFunc("POST /user", createUser)
+	mux.HandleFunc("POST /student", createStudent)
 
 	//Generic DELETE request
-	mux.HandleFunc("DELETE /user/{id}", deleteUserById)
+	mux.HandleFunc("DELETE /student/{id}", deleteStudentById)
+
+	//Authentification
+	mux.HandleFunc("POST /login", login)
+	mux.HandleFunc("POST /logout", logout)
+	mux.HandleFunc("POST /register", register)
+	mux.HandleFunc("GET /protected", protected)
 
 	println("STARTING SERVER, LISTENING TO 8080")
 	//To actually run the server simply set up the root and the port
