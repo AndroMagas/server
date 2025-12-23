@@ -12,13 +12,13 @@ import (
 // The response writer sets up what will be returned by the server
 
 // Function must use these parameters and returns nothing
-func helloWorld(writer http.ResponseWriter, request *http.Request) {
+func HelloWorld(writer http.ResponseWriter, request *http.Request) {
 
 	//To Write to a writer it is best to use the fmt package and just handle the io
 	fmt.Fprintf(writer, "Hello World") // Add Hello world to the body of the response
 }
 
-func createStudent(writer http.ResponseWriter, request *http.Request) {
+func CreateStudent(writer http.ResponseWriter, request *http.Request) {
 
 	var student Student
 	//To decode json files use the json library
@@ -38,7 +38,8 @@ func createStudent(writer http.ResponseWriter, request *http.Request) {
 	return
 }
 
-func getAllStudents(writer http.ResponseWriter, request *http.Request) {
+func GetAllStudents(writer http.ResponseWriter, request *http.Request) {
+
 	cacheMutex.Lock()
 	for _, student := range studentCache {
 		jsonRepresentation, err := json.Marshal(student.Name)
@@ -53,7 +54,8 @@ func getAllStudents(writer http.ResponseWriter, request *http.Request) {
 	cacheMutex.Unlock()
 }
 
-func getStudentById(writer http.ResponseWriter, request *http.Request) {
+func GetStudentById(writer http.ResponseWriter, request *http.Request) {
+
 	id, err := strconv.Atoi(request.PathValue("id")) // Parse the ID given by PathValue
 	if err != nil {
 		http.Error(writer, err.Error(), http.StatusBadRequest)
@@ -78,7 +80,8 @@ func getStudentById(writer http.ResponseWriter, request *http.Request) {
 	}
 }
 
-func deleteStudentById(writer http.ResponseWriter, request *http.Request) {
+func DeleteStudentById(writer http.ResponseWriter, request *http.Request) {
+
 	id, err := strconv.Atoi(request.PathValue("id"))
 	if err != nil {
 		http.Error(writer, err.Error(), http.StatusInternalServerError)
@@ -87,7 +90,7 @@ func deleteStudentById(writer http.ResponseWriter, request *http.Request) {
 	cacheMutex.Lock()
 	_, ok := studentCache[id]
 	if ok {
-		fmt.Fprintf(writer, "student deleted", http.StatusOK)
+		fmt.Fprintf(writer, "student deleted")
 		delete(studentCache, id)
 	} else {
 		http.Error(writer, err.Error(), http.StatusInternalServerError)

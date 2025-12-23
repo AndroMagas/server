@@ -6,31 +6,31 @@ import (
 	"time"
 )
 
-var users = map[string]Login{}
+var users = map[string]LoginInfo{}
 
-type Login struct {
+type LoginInfo struct {
 	SessionToken   string
 	HashedPassword string
 	CSRFToken      string
 }
 
-func login(writer http.ResponseWriter, request *http.Request) {
+func Login(writer http.ResponseWriter, request *http.Request) {
 	//Verify if user is registered
 	//If yes, create a session tokan and CSRFToken
-	username := request.FormValue("username")
-	password := request.FormValue("password")
+	username, password := request.FormValue("username"), request.FormValue("password")
+
 	loginInfo, ok := users[username]
 	if !ok {
 		http.Error(writer, "USERNAME OR PASSWORD IS INVALID", http.StatusBadRequest)
 		return
 	}
-	var isValidLogin = checkPassowrdHash(password, loginInfo.HashedPassword)
+	var isValidLogin = CheckPassowrdHash(password, loginInfo.HashedPassword)
 	if !isValidLogin {
 		http.Error(writer, "USERNAME OR PASSWORD IS INVALID", http.StatusBadRequest)
 		return
 	}
 	// Generate a session token and send it to the client
-	sessionToken := generateSessionToken(32)
+	sessionToken := GenerateSessionToken(32)
 	http.SetCookie(writer, &http.Cookie{
 		Name:     "session_token",
 		Value:    sessionToken,
@@ -39,7 +39,8 @@ func login(writer http.ResponseWriter, request *http.Request) {
 	})
 	//store the session token
 	loginInfo.SessionToken = sessionToken
-	CSRFToken := generateCSRFToken(32)
+
+	CSRFToken := GenerateCSRFToken(32)
 	http.SetCookie(writer, &http.Cookie{
 		Name:     "CSRF_token",
 		Value:    CSRFToken,
@@ -52,12 +53,15 @@ func login(writer http.ResponseWriter, request *http.Request) {
 	users[username] = loginInfo // set the newly added login information into the database
 	fmt.Fprintln(writer, "User sucessufully logged in")
 }
-func logout(writer http.ResponseWriter, request *http.Request) {
-	if err := Authorize(request); err != nil {
-		er := http.StatusUnauthorized
-		http.Error(writer, "Unauthorized", er)
+
+func Logout(writer http.ResponseWriter, request *http.Request) {
+	username := request.FormValue("username")
+	loginInfo, ok := users[username]
+	if !ok {
+		fmt.Fprintln(writer, "USER NOT IN DATABASE")
 		return
 	}
+
 	http.SetCookie(writer, &http.Cookie{
 		Name:     "session_token",
 		Value:    "",
@@ -73,8 +77,6 @@ func logout(writer http.ResponseWriter, request *http.Request) {
 	})
 
 	//Remove the session of the user from the database
-	username := request.FormValue("username")
-	loginInfo, _ := users[username]
 	loginInfo.SessionToken = ""
 	loginInfo.CSRFToken = ""
 	users[username] = loginInfo
@@ -82,9 +84,9 @@ func logout(writer http.ResponseWriter, request *http.Request) {
 }
 
 // Function assumes https for the secure transfer of the password
-func register(writer http.ResponseWriter, request *http.Request) {
-	username := request.FormValue("username")
-	password := request.FormValue("password")
+func Register(writer http.ResponseWriter, request *http.Request) {
+	username, password := request.FormValue("username"), request.FormValue("password")
+	println("attempted login with credentials:" + username + " " + password)
 	// verify values
 	if len(username) > 100 {
 		http.Error(writer, "USERNAME TOO LONG", http.StatusBadRequest)
@@ -97,18 +99,18 @@ func register(writer http.ResponseWriter, request *http.Request) {
 
 	//check if user already exists
 	_, ok := users[username]
-	if !ok {
+	if ok {
 		http.Error(writer, "USERNAME ALREADY IN USE", http.StatusBadRequest)
 		return
 	}
 
-	hashedPassword, err := hashPassword(password)
+	hashedPassword, err := HashPassword(password)
 	if err != nil {
 		http.Error(writer, "SOMETHING WENT WRONG, PLEASE TRY AGAIN", http.StatusBadRequest)
 		return
 	}
 	// Use the hash function and store a user into the users map
-	users[username] = Login{
+	users[username] = LoginInfo{
 		HashedPassword: hashedPassword,
 		SessionToken:   "", // leave empty until user logs in
 		CSRFToken:      "",
@@ -117,7 +119,7 @@ func register(writer http.ResponseWriter, request *http.Request) {
 	fmt.Fprintf(writer, "USER CREATED SUCESSFULLY")
 }
 
-func protected(writer http.ResponseWriter, request *http.Request) {
+func Protected(writer http.ResponseWriter, request *http.Request) {
 	if err := Authorize(request); err != nil {
 		er := http.StatusUnauthorized
 		http.Error(writer, "Unauthorized", er)

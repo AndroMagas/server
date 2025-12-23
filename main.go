@@ -12,25 +12,25 @@ func main() {
 	// A multiplexer used to handle multiple requests
 	mux := http.NewServeMux()
 	// Registers the fucntion to a specific endpoint (do this for that)
-	mux.HandleFunc("GET /", helloWorld)
+	mux.HandleFunc("GET /", HelloWorld)
 
 	// Generic GET all request
-	mux.HandleFunc("GET /allstudents", getAllStudents)
+	mux.HandleFunc("GET /allstudents", AuthorizationWrapper(GetAllStudents))
 
 	// Generic GET student by id
-	mux.HandleFunc("GET /student/{id}", getStudentById)
+	mux.HandleFunc("GET /student/{id}", AuthorizationWrapper(GetStudentById))
 
 	//Generic POST request
-	mux.HandleFunc("POST /student", createStudent)
+	mux.HandleFunc("POST /student", AuthorizationWrapper(CreateStudent))
 
 	//Generic DELETE request
-	mux.HandleFunc("DELETE /student/{id}", deleteStudentById)
+	mux.HandleFunc("DELETE /student/{id}", AuthorizationWrapper(DeleteStudentById))
 
 	//Authentification
-	mux.HandleFunc("POST /login", login)
-	mux.HandleFunc("POST /logout", logout)
-	mux.HandleFunc("POST /register", register)
-	mux.HandleFunc("GET /protected", protected)
+	mux.HandleFunc("POST /login", Login)
+	mux.HandleFunc("POST /logout", Logout)
+	mux.HandleFunc("POST /register", Register)
+	mux.HandleFunc("POST /protected", Protected)
 
 	println("STARTING SERVER, LISTENING TO 8080")
 	//To actually run the server simply set up the root and the port
